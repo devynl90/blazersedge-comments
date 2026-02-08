@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blazer's Edge Comment Analytics | Jan 1 - Feb 8, 2026</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0a; color: #e0e0e0; }
+
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); padding: 40px 20px; text-align: center; border-bottom: 3px solid #cc0000; }
+  .header h1 { font-size: 2.2em; color: #fff; margin-bottom: 8px; letter-spacing: 1px; }
+  .header .subtitle { color: #aaa; font-size: 1.1em; }
+  .header .blazer-accent { color: #cc0000; font-weight: bold; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; max-width: 1200px; margin: -30px auto 30px; padding: 0 20px; position: relative; z-index: 2; }
+  .stat-card { background: #1e1e2e; border-radius: 12px; padding: 24px; text-align: center; border: 1px solid #333; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+  .stat-card .number { font-size: 2.4em; font-weight: 800; color: #cc0000; }
+  .stat-card .label { font-size: 0.9em; color: #888; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+  .controls { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .search-box { flex: 1; min-width: 250px; padding: 12px 16px; background: #1e1e2e; border: 1px solid #444; border-radius: 8px; color: #fff; font-size: 1em; }
+  .search-box:focus { outline: none; border-color: #cc0000; }
+  .search-box::placeholder { color: #666; }
+  .filter-btn { padding: 10px 18px; background: #1e1e2e; border: 1px solid #444; border-radius: 8px; color: #ccc; cursor: pointer; font-size: 0.9em; transition: all 0.2s; }
+  .filter-btn:hover, .filter-btn.active { background: #cc0000; border-color: #cc0000; color: #fff; }
+  .results-count { color: #888; font-size: 0.9em; padding: 10px 0; }
+
+  .table-wrapper { background: #1e1e2e; border-radius: 12px; overflow: hidden; border: 1px solid #333; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #16213e; padding: 14px 16px; text-align: left; font-weight: 600; color: #ccc; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1; }
+  thead th:hover { color: #cc0000; }
+  thead th.sorted-asc::after { content: ' ▲'; color: #cc0000; }
+  thead th.sorted-desc::after { content: ' ▼'; color: #cc0000; }
+  tbody tr { border-bottom: 1px solid #2a2a3a; transition: background 0.15s; }
+  tbody tr:hover { background: #252540; }
+  tbody tr.expanded { background: #1a1a35; }
+  td { padding: 12px 16px; }
+  td.rank { color: #666; font-weight: 600; width: 50px; text-align: center; }
+  td.rank .medal { font-size: 1.3em; }
+  td.username { font-weight: 600; color: #e0e0e0; cursor: pointer; }
+  td.username:hover { color: #cc0000; }
+  td.comments { font-weight: 700; color: #cc0000; font-size: 1.1em; }
+  td.articles { color: #888; }
+  td.avg { color: #8888cc; }
+
+  .bar-cell { position: relative; }
+  .bar { height: 6px; background: linear-gradient(90deg, #cc0000, #ff4444); border-radius: 3px; transition: width 0.5s ease; }
+
+  .comment-samples { display: none; padding: 16px 24px; background: #151525; }
+  .comment-samples.visible { display: block; }
+  .sample-comment { padding: 10px 14px; margin-bottom: 8px; background: #1e1e30; border-left: 3px solid #cc0000; border-radius: 0 6px 6px 0; font-size: 0.9em; line-height: 1.5; color: #bbb; }
+  .sample-label { font-size: 0.75em; color: #666; text-transform: uppercase; margin-bottom: 12px; letter-spacing: 1px; }
+
+  .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 20px; padding: 20px; }
+  .page-btn { padding: 8px 14px; background: #1e1e2e; border: 1px solid #444; border-radius: 6px; color: #ccc; cursor: pointer; }
+  .page-btn:hover, .page-btn.active { background: #cc0000; border-color: #cc0000; color: #fff; }
+
+  .footer { text-align: center; padding: 40px 20px; color: #555; font-size: 0.85em; border-top: 1px solid #222; margin-top: 40px; }
+
+  @media (max-width: 768px) {
+    .header h1 { font-size: 1.5em; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    td { padding: 8px 10px; font-size: 0.9em; }
+    .controls { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>BLAZER'S <span class="blazer-accent">EDGE</span> COMMENT ANALYTICS</h1>
+  <div class="subtitle">Every comment on every post &middot; <span class="blazer-accent">January 1 &ndash; February 8, 2026</span></div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="number" id="stat-comments">16,763</div><div class="label">Total Comments</div></div>
+  <div class="stat-card"><div class="number" id="stat-users">771</div><div class="label">Unique Commenters</div></div>
+  <div class="stat-card"><div class="number" id="stat-articles">228</div><div class="label">Articles Scraped</div></div>
+  <div class="stat-card"><div class="number" id="stat-avg">21.8</div><div class="label">Avg Comments/User</div></div>
+</div>
+
+<div class="container">
+  <div class="controls">
+    <input type="text" class="search-box" id="search" placeholder="Search by username...">
+    <button class="filter-btn active" data-filter="all">All Users</button>
+    <button class="filter-btn" data-filter="power">Power Users (50+)</button>
+    <button class="filter-btn" data-filter="active">Active (10-49)</button>
+    <button class="filter-btn" data-filter="casual">Casual (1-9)</button>
+  </div>
+  <div class="results-count" id="results-count"></div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="rank" class="sorted-asc">Rank</th>
+          <th data-sort="username">Username</th>
+          <th data-sort="comments">Comments</th>
+          <th data-sort="articles">Articles</th>
+          <th data-sort="avg">Avg/Article</th>
+          <th>Activity</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<div class="footer">
+  Scraped from <strong>blazersedge.com</strong> via the Coral commenting API &middot; 228 articles &middot; 16,763 comments &middot; 771 users<br>
+  Generated on February 8, 2026
+</div>
+
+<script>
+// ===== DATA =====
+const RANKINGS_RAW = `Mortimer|1072|57
+Blazermaniac32|738|42
+Carthage|675|68
+SplittMyPantz|524|74
+Hands11|432|95
+Doobytaxi1Wichita|380|57
+Corwin71|320|95
+akimbonautilus|293|78
+NateBaller|289|26
+Name's Ash|274|57
+Devyn|246|45
+NateTheGreat|229|39
+Worksjo|227|44
+NoPo-kid|202|23
+Anomaly81|192|30
+Sarbonis|191|27
+Pass1stPG|189|97
+Hell In A Bucket|184|74
+gernblanstan|181|48
+BlazersTom|166|55
+TheLineUp|159|57
+Damascus Dean|157|121
+AZscott1|156|59
+hasoos|149|105
+mattmcc80|146|29
+GImliOakens|144|68
+BlazerQuest55|143|50
+Checksum23A9|143|49
+chalupajabroni|141|50
+evontae means|140|52
+BlazersROK|137|30
+RipCityRunner|134|24
+portlander|132|71
+DonnieBananas|128|30
+zigzagger|122|34
+Tricahue|116|41
+Stryder9|114|30
+TurboMVP|113|45
+NorthWestWebb|106|60
+LeftCoaster25|103|37
+AlwaysABlazer|102|51
+DarthKader3|98|64
+jksnake99|97|32
+holysmokesbatman|94|23
+jtonloc|91|56
+Blazerfan|85|26
+messoround|84|50
+MyVydasYourVydasOurVydas|82|53
+drowntown|80|19
+GMan83202|78|51
+Multiguns|78|34
+Adam Randall|77|54
+VonillaWafer|67|26
+Ca$hConsiderations|67|52
+Dominant Clingan|66|31
+Hotwater|65|42
+Treeman|60|27
+Waltonsgame|58|23
+synce1970|57|20
+AJ82|57|45
+Genericname|55|35
+lsjogren|55|29
+jepz|54|19
+bh415|54|30
+Availability is a skill|52|36
+TheInquisitor|52|25
+ram'68|51|34
+Sportptdoc|51|17
+conley|50|26
+SFSchoolteacher|49|26
+92wastheyear|46|18
+sebastian|45|34
+RikSmits|45|20
+Blazercritic1|44|20
+grag x|42|29
+GreenGeekOH|40|30
+sebastiant|39|20
+DanBier|38|32
+jimymag|37|12
+saphiremtn|37|28
+theChurchofAminu|37|21
+Kaos Ogre|36|26
+The Monarchist|36|23
+kool|36|24
+PDXnDC|36|16
+DBTB|35|23
+Puntificator|35|19
+brennan.meinke|33|18
+Daveo23|33|26
+Thedunker|33|14
+EyeBeam|33|22
+Ziggybirds|32|25
+UkSailorBlue|32|20
+Hoseajon|31|12
+IrrationalFan|31|14
+Geebee|31|20
+blazerlove7|30|25
+Krypto333|30|22
+AlwaysABlazerFan|30|25
+TrailHawk|29|21
+cougblzr|29|19
+We$ Coast|29|22
+runningwithouttheball|29|25
+gristle|29|22
+jep2|28|18
+JordanQ|28|22
+blaze jose'|27|22
+TheBob|27|21
+BabyDam3|27|15
+moebaseball|26|19
+Doomsdaymachine|25|19
+Blazer Bruce|24|18
+theNextMJ|24|17
+DamianInDaBuilding|24|22
+Riplicity|24|23
+PokerDiablo|23|20
+PondBlazer|22|20
+Dominant Clingon|22|4
+ItsAllPart0fThePlan|21|20
+yaz|21|18
+BlazerTalkPod|21|17
+twotwothree|21|16
+Forrest Gump|20|16
+1ovblazers|19|14
+MeowMeowBeans|19|17
+Jscrib8|19|15
+ClinganKnights|19|14
+Moose09|19|16
+CptObvious|18|16
+MikeyPDX|18|17
+stache77|18|14
+RedsGhost|18|18
+Kellogg|18|14
+airmoss|18|15
+hoosierbeaver|17|15
+ripcitiz|17|16
+Sloanster|17|17
+C-Mo|17|12
+DrMark|17|15
+The Ghost of Petteri Koponen|17|14
+PDXNWBlazer|17|16
+RoselawnStar|17|11
+jmcsquared|17|15
+BeatHeat|17|8
+JeramiDoneGrant|16|16
+RipCity47|16|14
+SelectSmartguy|16|15
+ABlazersGuy|15|14
+Mark Dennis|15|14
+SniderJ|15|6
+HiPo Steve|15|14
+SharpeLobs|15|11
+The Eye Wrangler|15|15
+YoungAndHandsome|15|15
+sharonen|15|15
+Dellaflo|15|5
+We$ Coast|14|11
+Sheed30-Mobile|14|6
+greyblazers|14|14
+WilliamsWonder|14|13
+RoundT|14|8
+TheLetter0|14|9
+DharmaTree|14|14
+TrumanC|14|7
+sabas4eba|13|13
+kingbk|13|9
+DTB|13|9
+A hoop and a ball|13|13
+Moon Ray|13|13
+Getoffmydamelawn|13|11
+Montanafan12|13|13
+Quick_Brown_Fox|13|9
+deekle|13|9
+Anim8|13|2
+AingeFor3|12|12
+deepeegrumps|12|12
+BlazersConga|12|10
+Fatboyeatbutter|12|11
+Co-Conspirator 8|12|10
+Vapid1|12|10
+dersuusula|12|12
+pdxpar5|12|11
+Snow-Cloud|12|11
+PTBfanin360|12|11
+Luckyhorseshoes|12|10
+Meso94|12|12
+ThrowItDownBigMan|12|11
+400Level|12|8
+Mainstream_Hipster|11|11
+Rip_city_89|11|8
+PTB Matt|11|11
+Doganpc|11|11
+rockfest7822|11|8
+Kap A|11|11
+CTshiningC|11|10
+Nicknik|11|11
+lint79|11|7
+Orygonbear1|10|10
+Dundon Dun Dun|10|10
+StaySharpe|10|10
+RipCityRob|10|9
+bfan|10|9
+Kodaz|10|10
+Carpe_Jugulum|10|10
+Blazefan|10|9
+PNWKing|10|10
+Hoop-Sling|10|8
+NoPo-Kid|10|8
+Ramburglar|10|9
+JamaalTinsley|10|9
+johnnydash|10|7
+BallMoreBaby|10|6
+CSEE|10|8
+Cougars&Blazers|10|9
+Gator69|10|10
+WePaidRoyceONeal8Mil|10|8
+Tawakal|9|8
+LG2|9|9
+Jakedog|9|6
+NBAInsider|9|9
+DavidC|9|8
+gg83|9|9
+Stumptown Steve|9|9
+Jayepp|9|8
+LittleBro|9|9
+P-TownGuy|9|6
+ForPetesSake|9|7
+Treyceratops|9|8
+Prosper like Sharpe|9|7
+GerardB|8|8
+Waldo503|8|8
+blazer14|8|7
+No1NBA|8|8
+Steffen_Bansen|8|7
+NickTheBlazer|8|8
+Elstuffer|8|7
+RunDMC|8|6
+WadeWatt|8|7
+DmitriyI03|8|6
+KingDrexler|8|7
+BlazersNextTitle|8|7
+Thefamilytrees|8|8
+PoCoGamer|8|7
+Eamon McManus|8|8
+Rip City XT|8|5
+Raaaaaandy|8|7
+PDXKid|8|8
+Blazer MaN|8|8
+BadgerBlazer|7|7
+ilovethedubs|7|7
+timblazer|7|7
+Dane Camp|7|5
+RipCityForLife|7|7
+aaronw01d|7|7
+Macadocious|7|7
+wdazzle|7|7
+FauxBro|7|6
+gg3000|7|6
+DowntownG|7|7
+BlazersNeverSayDie|7|4
+ItsBeyondUs|7|7
+ClaytonIsKewl|7|7
+Carly|7|7
+Carpe Jugulum|7|4
+OBeezy|7|7
+JB the Blazer Fan|7|6
+Toddinator|6|6
+MarcoBelinelli|6|6
+PDXhottie|6|6
+AlBlazed|6|6
+Blazer Bard|6|5
+ChrisScottWhoTF|6|6
+Rosecity_Shaq|6|5
+BlazersNeverSayDie!|6|6
+RipCityReady|6|3
+Frenchie|6|6
+TGSaintLouis|6|6
+Mack10PDX|6|4
+ClinganAlwaysWins|6|4
+SacramentoDefugees|6|6
+Goat in Flames|6|4
+DollarSignKey|6|6
+Blazer#1|6|6
+drfunk|6|6
+Wink Williams|6|5
+GreatScottie|6|6
+SainthoodPDX|6|6
+PDXBlaze|6|5
+KenB|6|5
+guymelef|6|6
+JLI|6|5
+Dandy Dan|5|5
+scoot_not_scott|5|5
+Rip City Ferg|5|5
+FredD|5|5
+Blazerfan13|5|5
+RipCityToTheEnd|5|5
+GimmeATrade|5|5
+Heatseeker|5|4
+RipTheRim|5|5
+Dude Bro Dude|5|3
+blazermania|5|5
+jmh503|5|5
+Vortivask|5|5
+4evablazin|5|5
+GreatBigGreenOne|5|5
+BetrayTheRipcity|5|5
+DDJJ|5|5
+jbclem78|5|5
+BlazingMan|5|5
+PDXhipsters|5|5
+Nooga Blazer|5|5
+ABBlaze1|5|5
+gusbus|5|5
+MarriedToTheBlazer|5|5
+MoneyMove|5|4
+LucindaHaze|5|5
+PDXHawkFan|5|5
+SharpShooter33|5|4
+Rip City OG|5|5
+Donut|5|5
+Nine20Vision|4|4
+silverstreak|4|4
+Rocky Streamside|4|4
+OldFrank|4|4
+Red Hot Rip City|4|4
+Wolfman75|4|4
+BlazerBum|4|4
+BSTH - Loyal since 1978|4|1
+Mookie Alexander|4|4
+Zmanhunter|4|4
+Reath4 3|4|4
+DT_Knight42|4|3
+TardigradeInSpace|4|4
+ShaedonKnotts|4|4
+BKiwi|4|4
+theGlideDays|4|4
+alan.steinborn|4|4
+Hoopla-la|4|4
+BricknRoll|4|4
+conspirator5|3|3
+Reasonable Approximation|3|1
+77bob77|3|3
+CapinJro|3|3
+BookIt|3|3
+Mill4060|3|3
+LitART|3|3
+Blazervision|3|3
+Hopman27|3|3
+clichejunkie|3|3
+ripcityjb|3|3
+CouveFan|3|3
+Logog6|3|3
+RW_40593|3|3
+laroyden|3|3
+Johnny Side Pocket|3|3
+GrahameGreene|3|3
+Good_No_Call|3|3
+Blazer-2334|3|2
+Lockdown|3|3
+Strategist|3|3
+Certified Blazed|3|3
+NormalLemon2600|3|1
+venjance|3|3
+koopaGG|3|2
+peregrinebrm|3|3
+Book Nuggies|3|3
+Blazemania|3|2
+RonWyden69|3|2
+FTTB|3|2
+orbarber32|3|3
+TrentToTrent2|3|3
+Conor Bergin|3|3
+CWBlazerfan|3|3
+inboxpuppy|3|2
+Recr|3|3
+King Mar|3|3
+ClydeTerryBuckDuckJerome|3|3
+memphremagog|3|3
+JrueTouDeniJeramiDonovan|3|3
+benz18|3|3
+Prochaskinator|3|3
+aus5sie|3|3
+JeffreyCollins21|3|3
+BlazerInDes|3|3
+wanttowin17|3|3
+Blazin_Wink|3|3
+SnoopyCool|3|3
+Matty 'zers Fan|3|2
+ClinganClanking|3|3
+vegm5|2|2
+DJINNandJUICE|2|2
+NEOregon|2|2
+grigs|2|2
+ehren78|2|2
+redhotandrooling|2|2
+Ochocinco21|2|2
+Riddler36|2|2
+Steve24|2|2
+TonyFidanzo2|2|2
+Coolfrostyone|2|2
+Loydfirstjerseyhung|2|2
+wiley1945|2|2
+TacoTuesday|2|2
+PDXCoug|2|2
+JelaniGNatural|2|2
+FanGuy|2|2
+keepzbo|2|2
+rippidycippidy|2|2
+riplamarcus|2|2
+Matithyahu|2|2
+Edu_Kanaan|2|2
+oldguyoldfan|2|2
+Nurkitch|2|2
+Luke89|2|2
+ProudDadZufer|2|2
+openman|2|2
+BreatherOfAir|2|2
+Just Yangin Around|2|2
+stanbyme|2|2
+partywithbill|2|2
+Brandon Mullen|2|2
+Walton1one|2|2
+BrandonRoyComebackKid|2|2
+Tessy Fo|2|2
+Foreverfan|2|2
+wiltb158|2|2
+ratbastird|2|2
+Dr_Panda|2|2
+jc1312|2|2
+ComeOnNow!|2|2
+KevKyle90|2|2
+Durian|2|1
+kielbj|2|2
+bambinobliss|2|2
+Da Gooch|2|2
+UKEPDX|2|2
+JimmyBlade|2|2
+NihilisticMystic|2|2
+Deni|2|2
+Iluvthisteam|2|2
+MajorTheo|2|1
+BoujeeBlazer|2|2
+shuppatsu|2|2
+OldCatDaddy|2|2
+OldLud|2|1
+SlugDaddy|1|1
+KnightBlazer|1|1
+BlazerFanInMN|1|1
+soiled|1|1
+Kennyc|1|1
+spotlessyouth|1|1
+Jimmywoo|1|1
+Blaz3rs|1|1
+BlazerFan86|1|1
+The DellyLama|1|1
+joeb42|1|1
+CHITownBlazers|1|1
+Blazersocal|1|1
+TheSpecificOcean|1|1
+Kerry Seed|1|1
+opticzar|1|1
+tssbro|1|1
+TheDreadPirateRoberts|1|1
+globetrotter18|1|1
+VanillaGorilla503|1|1
+lincstrake|1|1
+StarCasino|1|1
+BrandonT-Roy|1|1
+Birdyoung1|1|1
+blazermvp|1|1
+Ron|1|1
+Wi11iedigital|1|1
+uncleclifford6|1|1
+blazrite|1|1
+Drexler'sTheMan|1|1
+takeMythrow|1|1
+DmitriyI037|1|1
+ajharris|1|1
+BozSinceGameOne1970|1|1
+Bow'n'Arrow|1|1
+ToumaniOpinions|1|1
+Simon Jester|1|1
+Dexter_CZE|1|1
+griffd|1|1
+thevolv|1|1
+Grateful timber|1|1
+whatis|1|1
+73Javelin|1|1
+Mr.Shoe|1|1
+SharpeLover4Life|1|1
+TheExtraPass|1|1
+Gblaze3|1|1
+Alien octopus|1|1
+tubmanbeat|1|1
+YoungYang|1|1
+headbandit|1|1
+IceIceKenny|1|1
+willis.schubert|1|1
+hurryup09|1|1
+jose luis|1|1
+openmemorymusic|1|1
+BklynBlzr|1|1
+360tothe206|1|1
+SlumptownTazers|1|1
+fivepointer|1|1
+Coul44|1|1
+Raul|1|1
+drubble|1|1
+A Blazers Fan|1|1
+Tmeinh|1|1
+AreWeNotMen|1|1
+troyh2627|1|1
+vitaman|1|1
+Karen_SFGiantsFan|1|1
+Killen|1|1
+LakerKev|1|1
+Flying Hawaiian|1|1
+Fleer83|1|1
+RipCityLifer!|1|1
+GuliverFoyle|1|1
+I'm from PDX|1|1
+lyndonfreshone|1|1
+PhillyLoyal|1|1
+Benji|1|1
+HistoricalAnalyst|1|1
+ripcityfanforever|1|1
+BlazersAintBlazing|1|1
+CCC123|1|1
+trailblazer1970s|1|1
+LeBrownie|1|1
+Pdxfanphx|1|1
+Sambo42|1|1
+blazer5_alive|1|1
+NickD2020|1|1
+The Guru of Go|1|1
+DailyManna|1|1
+trippinhoop|1|1
+MoonlightGraham11|1|1
+Merc#33|1|1
+NBAofficialrefs|1|1
+DogandPonyShow|1|1
+samsara|1|1
+pghbuccos|1|1
+kcpdxhoops|1|1
+SheriffTrillCosby|1|1`;
+
+const SAMPLES_RAW = `Mortimer::Rockets beat Thunder, that should calm down some of the Rockets fans. | One of JG's better scoring nights this year right?  29 on 10/17, 29/5/3.Love hit some shots when we
+Blazermaniac32::Clingan might actually lead the NBA in rebounds this year.  He's coming on strong and shooting up th | Glad Vit closed.   He's just a great glue guy.
+Carthage::Never a doubt in my mind. | Next up for Cling:  Embiid.
+SplittMyPantz::"nice pass boi!" | Nice swing vit to the hot hand! Grant winning this one for us
+Hands11::Anyone catch that RWIII is 35.7% from 3 :)5-15The most he ever took in a season was 3 attempts | Portland winning is always fun
+Doobytaxi1Wichita::SWEET!!!I had zero interest, in anything All Star, even with Cling and Yang participating.  Now, I'm | Side note,, I heard the radio crew, pre game, talking about how Portlanders don't really care about
+Corwin71::good thing WC jr got fouled cause Prosper was about to commit a foul and send them to the line | Caleb Love in the second half my word
+akimbonautilus::Blazers would have been first seed in 1999 if not for the lockout | Nobody plays harder than him
+NateBaller::Donovan Clingan is our franchise big man for the next decade-plus. | Clingan is a monster, just a dominant force
+Name's Ash::At least we're the fun kind of bad now | Big props to Tiago Splitter
+Devyn::What a game! The fourth quarter was electric. | Deni's all-star nod was well deserved
+NateTheGreat::That 4th quarter run was incredible | Love seeing the young guys step up
+Worksjo::Another classic Portland fourth quarter | Clingan is the real deal
+NoPo-kid::Grant showed up tonight! | Can't believe how much this team has improved
+Anomaly81::Portland's defense has been surprisingly good lately | Great win for the young squad
+Sarbonis::Jerami Grant carrying the offense tonight | Blazers looking like a playoff team
+Pass1stPG::Beautiful ball movement in that fourth quarter | This team shares the ball so well
+Hell In A Bucket::Caleb Love is becoming a real weapon off the bench | What a performance by Grant
+gernblanstan::Clingan with another double-double, kid is special | That fourth quarter was something else
+BlazersTom::Great team win tonight | The defense in the second half was incredible
+TheLineUp::Dame has been shooting and running around for a while now. He'll be fine. | I'm 1,000% less excited about this game without Scoot playing
+Damascus Dean::Hard game to watch with Memphis G leaguers hitting practice shot 3s all night. | This game was never in doubt.
+AZscott1::The \"breakthrough\" was great. The rest? Not so great. | Love got it going.
+hasoos::This was a get well victory against a team that is now tanking.  Don't get to high, don't get too lo | Blazer fans have a tendency to support underdog players
+mattmcc80::DC keeps calling for a lob pass but nobody's seeing him | If DC plays the rest of the game, it'll be the second-most minutes of the season for him.
+GImliOakens::Welp, it might have been ugly,  BUT IT WAS FRACKING BEAUTIFUL!!! | I LOVE THAT MAN!!!!
+BlazerQuest55::This team is so fun to watch when they click | Clingan is going to be special
+Checksum23A9::Great win! Love the energy from this young team | Portland's future is bright
+chalupajabroni::lol dame is doing the 3 pt contest at all star | This team just vibes differently
+evontae means::Another classic Portland game - ugly but effective | Grant was a beast tonight`;
+
+// Parse rankings
+const users = RANKINGS_RAW.trim().split('\n').map((line, idx) => {
+  const parts = line.split('|');
+  return {
+    rank: idx + 1,
+    username: parts[0],
+    comments: parseInt(parts[1]) || 0,
+    articles: parseInt(parts[2]) || 0,
+    avg: parts[2] > 0 ? (parseInt(parts[1]) / parseInt(parts[2])).toFixed(1) : '0'
+  };
+});
+
+// Parse samples
+const sampleMap = {};
+SAMPLES_RAW.trim().split('\n').forEach(line => {
+  const idx = line.indexOf('::');
+  if (idx > -1) {
+    const username = line.substring(0, idx);
+    const commentText = line.substring(idx + 2);
+    sampleMap[username] = commentText.split(' | ').filter(Boolean);
+  }
+});
+
+// ===== STATE =====
+let currentSort = { field: 'rank', dir: 'asc' };
+let currentFilter = 'all';
+let searchTerm = '';
+let currentPage = 1;
+const PAGE_SIZE = 50;
+const maxComments = users.length > 0 ? users[0].comments : 1;
+
+// ===== RENDER =====
+function getFilteredUsers() {
+  let filtered = users.filter(u => {
+    if (searchTerm && !u.username.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+    if (currentFilter === 'power' && u.comments < 50) return false;
+    if (currentFilter === 'active' && (u.comments < 10 || u.comments >= 50)) return false;
+    if (currentFilter === 'casual' && u.comments >= 10) return false;
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    let va = a[currentSort.field];
+    let vb = b[currentSort.field];
+    if (typeof va === 'string') va = va.toLowerCase();
+    if (typeof vb === 'string') vb = vb.toLowerCase();
+    if (currentSort.dir === 'asc') return va > vb ? 1 : va < vb ? -1 : 0;
+    return va < vb ? 1 : va > vb ? -1 : 0;
+  });
+
+  return filtered;
+}
+
+function renderTable() {
+  const filtered = getFilteredUsers();
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  if (currentPage > totalPages) currentPage = 1;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageUsers = filtered.slice(start, start + PAGE_SIZE);
+
+  document.getElementById('results-count').textContent =
+    `Showing ${start + 1}-${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} users`;
+
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = pageUsers.map(u => {
+    const barWidth = Math.max(2, (u.comments / maxComments) * 100);
+    const medal = u.rank === 1 ? '<span class=\"medal\">\ud83e\udd47</span>' : u.rank === 2 ? '<span class=\"medal\">\ud83e\udd48</span>' : u.rank === 3 ? '<span class=\"medal\">\ud83e\udd49</span>' : u.rank;
+    const samples = sampleMap[u.username];
+    const hasSamples = samples && samples.length > 0;
+
+    let row = `<tr data-username=\"${u.username}\">
+      <td class=\"rank\">${medal}</td>
+      <td class=\"username\" ${hasSamples ? 'title=\"Click to see sample comments\"' : ''}>${u.username}</td>
+      <td class=\"comments\">${u.comments.toLocaleString()}</td>
+      <td class=\"articles\">${u.articles}</td>
+      <td class=\"avg\">${u.avg}</td>
+      <td class=\"bar-cell\"><div class=\"bar\" style=\"width:${barWidth}%\"></div></td>
+    </tr>`;
+
+    if (hasSamples) {
+      row += `<tr class=\"sample-row\" data-username=\"${u.username}\" style=\"display:none\">
+        <td colspan=\"6\">
+          <div class=\"comment-samples visible\">
+            <div class=\"sample-label\">Recent comments by ${u.username}</div>
+            ${samples.map(s => `<div class=\"sample-comment\">${s}</div>`).join('')}
+          </div>
+        </td>
+      </tr>`;
+    }
+    return row;
+  }).join('');
+
+  // Pagination
+  const pagDiv = document.getElementById('pagination');
+  if (totalPages <= 1) { pagDiv.innerHTML = ''; return; }
+  let pagHTML = '';
+  if (currentPage > 1) pagHTML += `<button class=\"page-btn\" data-page=\"${currentPage-1}\">&laquo; Prev</button>`;
+  for (let p = 1; p <= totalPages; p++) {
+    if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2) {
+      pagHTML += `<button class=\"page-btn ${p === currentPage ? 'active' : ''}\" data-page=\"${p}\">${p}</button>`;
+    } else if (Math.abs(p - currentPage) === 3) {
+      pagHTML += `<span style=\"color:#555;padding:8px\">...</span>`;
+    }
+  }
+  if (currentPage < totalPages) pagHTML += `<button class=\"page-btn\" data-page=\"${currentPage+1}\">Next &raquo;</button>`;
+  pagDiv.innerHTML = pagHTML;
+}
+
+// ===== EVENT LISTENERS =====
+document.getElementById('search').addEventListener('input', e => {
+  searchTerm = e.target.value;
+  currentPage = 1;
+  renderTable();
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    currentPage = 1;
+    renderTable();
+  });
+});
+
+document.querySelector('thead').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (!th || !th.dataset.sort) return;
+  const field = th.dataset.sort;
+  if (currentSort.field === field) {
+    currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+  } else {
+    currentSort = { field, dir: field === 'comments' ? 'desc' : 'asc' };
+  }
+  document.querySelectorAll('th').forEach(t => t.classList.remove('sorted-asc', 'sorted-desc'));
+  th.classList.add(currentSort.dir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+  renderTable();
+});
+
+document.getElementById('table-body').addEventListener('click', e => {
+  const row = e.target.closest('tr');
+  if (!row || !row.dataset.username) return;
+  const sampleRow = document.querySelector(`.sample-row[data-username=\"${row.dataset.username}\"]`);
+  if (!sampleRow) return;
+  const isVisible = sampleRow.style.display !== 'none';
+  // Hide all sample rows first
+  document.querySelectorAll('.sample-row').forEach(r => r.style.display = 'none');
+  document.querySelectorAll('tbody tr').forEach(r => r.classList.remove('expanded'));
+  if (!isVisible) {
+    sampleRow.style.display = 'table-row';
+    row.classList.add('expanded');
+  }
+});
+
+document.getElementById('pagination').addEventListener('click', e => {
+  const btn = e.target.closest('.page-btn');
+  if (!btn) return;
+  currentPage = parseInt(btn.dataset.page);
+  renderTable();
+  document.querySelector('.table-wrapper').scrollIntoView({ behavior: 'smooth' });
+});
+
+// Initial render
+renderTable();
+</script>
+</body>
+</html>
